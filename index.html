@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Payday Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FAF7EF;
+    --paper-dim:#F3EFE3;
+    --ink:#2B2620;
+    --ink-soft:#6B6153;
+    --pine:#1F4A3D;
+    --pine-deep:#163832;
+    --pine-tint:#E4EDE7;
+    --gold:#B5872F;
+    --gold-tint:#F3E9D2;
+    --brick:#8C4A3B;
+    --brick-tint:#F2E3DE;
+    --kraft:#EDE3C8;
+    --kraft-flap:#E1D4AE;
+    --line:#D8CCAE;
+    --white:#FFFEFB;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:920px;margin:0 auto;padding:22px 18px 80px;}
+  .app-hidden{display:none !important;}
+
+  /* ---------- Header ---------- */
+  .masthead{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    border-bottom:2px solid var(--ink);
+    padding-bottom:14px;margin-bottom:22px;
+  }
+  .masthead .titles{display:flex;flex-direction:column;}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink-soft);margin-bottom:4px;
+  }
+  h1{
+    font-family:'Fraunces',serif;font-weight:600;font-style:italic;
+    font-size:34px;margin:0;line-height:1;color:var(--pine-deep);
+  }
+  .gear-btn{
+    background:none;border:1px solid var(--ink);border-radius:100px;
+    width:38px;height:38px;font-size:16px;cursor:pointer;color:var(--ink);
+    flex-shrink:0;
+  }
+  .gear-btn:hover{background:var(--kraft);}
+
+  /* ---------- Stat strip ---------- */
+  .stat-strip{
+    display:grid;grid-template-columns:repeat(3,1fr);
+    border:1px solid var(--line);border-radius:6px;overflow:hidden;
+    margin-bottom:26px;background:var(--white);
+  }
+  .stat{padding:12px 14px;border-right:1px solid var(--line);}
+  .stat:last-child{border-right:none;}
+  .stat .label{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);}
+  .stat .value{font-family:'IBM Plex Mono',monospace;font-size:19px;font-weight:600;margin-top:3px;color:var(--pine-deep);}
+  .stat.warn .value{color:var(--brick);}
+
+  /* ---------- Deposit slip ---------- */
+  .slip{
+    background:var(--white);
+    border:1.5px dashed var(--ink-soft);
+    border-radius:8px;
+    padding:20px;
+    margin-bottom:30px;
+  }
+  .slip h2{
+    font-family:'Fraunces',serif;font-weight:600;font-size:19px;margin:0 0 4px;
+  }
+  .slip .sub{font-size:12.5px;color:var(--ink-soft);margin-bottom:16px;}
+  .row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;}
+  .field{display:flex;flex-direction:column;flex:1;min-width:130px;}
+  .field label{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:5px;}
+  .field input, .field select{
+    font-family:'IBM Plex Mono',monospace;font-size:15px;
+    border:1px solid var(--line);border-radius:5px;padding:9px 10px;
+    background:var(--paper-dim);color:var(--ink);
+  }
+  .field input:focus, .field select:focus{outline:2px solid var(--pine);outline-offset:1px;}
+  .bills-check{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;}
+  .bill-opt{
+    display:flex;align-items:center;justify-content:space-between;
+    background:var(--paper-dim);border:1px solid var(--line);border-radius:5px;
+    padding:9px 12px;font-size:13.5px;
+  }
+  .bill-opt .left{display:flex;align-items:center;gap:9px;}
+  .bill-opt input[type=checkbox]{width:16px;height:16px;accent-color:var(--pine);}
+  .bill-opt .amt{font-family:'IBM Plex Mono',monospace;color:var(--ink-soft);}
+  .primary-btn{
+    width:100%;background:var(--pine);color:var(--white);border:none;
+    border-radius:6px;padding:13px;font-size:14.5px;font-weight:600;
+    font-family:'Inter',sans-serif;letter-spacing:.02em;cursor:pointer;
+  }
+  .primary-btn:hover{background:var(--pine-deep);}
+  .preview-line{
+    font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:var(--ink-soft);
+    margin-top:10px;min-height:16px;
+  }
+  .preview-line.warn{color:var(--brick);}
+
+  /* ---------- Section labels ---------- */
+  .section-label{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--ink-soft);
+    display:flex;align-items:center;gap:10px;margin:30px 0 14px;
+  }
+  .section-label::after{content:'';flex:1;height:1px;background:var(--line);}
+
+  /* ---------- Envelope grid ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;}
+  .envelope{
+    position:relative;background:var(--kraft);border:1px solid var(--line);
+    border-radius:5px;padding:16px 15px 14px;overflow:hidden;
+  }
+  .envelope .flap{
+    height:34px;margin:-16px -15px 12px;background:var(--kraft-flap);
+    clip-path:polygon(0 0,100% 0,50% 100%);
+  }
+  .envelope.pulse{animation:pulse 900ms ease-out;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(31,74,61,.35);}100%{box-shadow:0 0 0 14px rgba(31,74,61,0);}}
+  .env-name{font-size:12.5px;font-weight:600;color:var(--ink);margin-bottom:2px;}
+  .env-tag{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.05em;}
+  .env-balance{font-family:'IBM Plex Mono',monospace;font-size:24px;font-weight:600;color:var(--pine-deep);margin:8px 0 12px;}
+  .env-balance.neg{color:var(--brick);}
+  .env-actions{display:flex;gap:7px;}
+  .mini-btn{
+    flex:1;background:var(--white);border:1px solid var(--line);border-radius:4px;
+    padding:6px 4px;font-size:11.5px;font-family:'Inter',sans-serif;font-weight:500;
+    cursor:pointer;color:var(--ink);
+  }
+  .mini-btn:hover{background:var(--pine-tint);border-color:var(--pine);}
+  .spend-form{display:none;margin-top:10px;gap:6px;flex-direction:column;}
+  .spend-form.open{display:flex;}
+  .spend-form input{
+    font-family:'IBM Plex Mono',monospace;font-size:13px;padding:7px 8px;
+    border:1px solid var(--line);border-radius:4px;background:var(--white);
+  }
+  .spend-form .go-row{display:flex;gap:6px;}
+  .spend-form .go-row button{flex:1;padding:7px;border-radius:4px;border:none;cursor:pointer;font-size:12px;font-weight:600;}
+  .spend-form .go{background:var(--brick);color:#fff;}
+  .spend-form .cancel{background:var(--paper-dim);color:var(--ink-soft);border:1px solid var(--line) !important;}
+
+  /* ---------- Debt tracker ---------- */
+  .debt-card{
+    background:var(--white);border:1px solid var(--line);border-radius:7px;
+    padding:18px 20px;margin-top:8px;
+  }
+  .debt-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;}
+  .debt-top .amt{font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:600;color:var(--brick);}
+  .debt-bar-track{height:10px;border-radius:100px;background:var(--brick-tint);overflow:hidden;}
+  .debt-bar-fill{height:100%;background:var(--pine);border-radius:100px;transition:width .4s ease;}
+  .debt-caption{font-size:12px;color:var(--ink-soft);margin-top:8px;}
+
+  /* ---------- Ledger / history ---------- */
+  .ledger{
+    background:var(--white);border:1px solid var(--line);border-radius:7px;
+    overflow:hidden;
+  }
+  .ledger-row{
+    display:grid;grid-template-columns:78px 1fr auto 26px;gap:10px;align-items:center;
+    padding:10px 14px;font-size:12.5px;border-bottom:1px solid var(--line);
+    font-family:'IBM Plex Mono',monospace;
+  }
+  .ledger-row:last-child{border-bottom:none;}
+  .ledger-row:nth-child(even){background:var(--paper-dim);}
+  .ledger-row .date{color:var(--ink-soft);}
+  .ledger-row .desc{color:var(--ink);font-family:'Inter',sans-serif;font-size:13px;}
+  .ledger-row .amt{font-weight:600;text-align:right;}
+  .ledger-row .amt.pos{color:var(--pine-deep);}
+  .ledger-row .amt.neg{color:var(--brick);}
+  .ledger-row.clickable{cursor:pointer;}
+  .ledger-row.clickable:hover{background:var(--pine-tint);}
+  .del-x{background:none;border:none;color:var(--ink-soft);cursor:pointer;font-size:15px;}
+  .del-x:hover{color:var(--brick);}
+  .empty-note{padding:22px;text-align:center;color:var(--ink-soft);font-size:13px;}
+  .breakdown-panel{
+    display:none;padding:4px 14px 12px 92px;background:var(--paper-dim);
+    border-bottom:1px solid var(--line);font-family:'IBM Plex Mono',monospace;font-size:12px;
+  }
+  .breakdown-panel.open{display:block;}
+  .breakdown-panel .b-row{display:flex;justify-content:space-between;padding:3px 0;color:var(--ink-soft);}
+  .breakdown-panel .b-row span:last-child{color:var(--pine-deep);font-weight:600;}
+
+  /* ---------- Modal ---------- */
+  .modal-bg{
+    position:fixed;inset:0;background:rgba(43,38,32,.55);
+    display:none;align-items:flex-start;justify-content:center;
+    padding:30px 16px;overflow-y:auto;z-index:50;
+  }
+  .modal-bg.open{display:flex;}
+  .modal{
+    background:var(--paper);border-radius:9px;max-width:520px;width:100%;
+    padding:24px;margin-bottom:40px;
+  }
+  .modal h3{font-family:'Fraunces',serif;font-size:20px;margin:0 0 4px;}
+  .modal .m-sub{font-size:12.5px;color:var(--ink-soft);margin-bottom:18px;}
+  .m-block{margin-bottom:22px;}
+  .m-block-title{font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft);margin-bottom:9px;}
+  .m-cat-row{display:flex;gap:7px;margin-bottom:7px;align-items:center;}
+  .m-cat-row input[type=text]{flex:2;}
+  .m-cat-row input[type=number]{flex:1;}
+  .m-cat-row input{
+    font-family:'IBM Plex Mono',monospace;font-size:13px;padding:7px 8px;
+    border:1px solid var(--line);border-radius:4px;background:var(--white);
+  }
+  .m-cat-row .unit{font-size:12px;color:var(--ink-soft);width:20px;}
+  .m-cat-row .rm{background:none;border:none;color:var(--ink-soft);cursor:pointer;font-size:16px;}
+  .add-row-btn{
+    background:none;border:1px dashed var(--line);border-radius:4px;
+    padding:7px;width:100%;font-size:12.5px;color:var(--ink-soft);cursor:pointer;
+  }
+  .pct-total{font-family:'IBM Plex Mono',monospace;font-size:12px;margin-top:6px;color:var(--ink-soft);}
+  .pct-total.bad{color:var(--brick);}
+  .modal-btns{display:flex;gap:10px;margin-top:6px;}
+  .modal-btns button{flex:1;padding:11px;border-radius:6px;border:none;font-weight:600;cursor:pointer;font-size:13.5px;}
+  .save-btn{background:var(--pine);color:#fff;}
+  .close-btn{background:var(--paper-dim);color:var(--ink);border:1px solid var(--line) !important;}
+  .danger-btn{background:none;border:1px solid var(--brick);color:var(--brick);width:100%;padding:9px;border-radius:6px;font-size:12.5px;cursor:pointer;margin-top:4px;}
+
+  @media(max-width:480px){
+    h1{font-size:27px;}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));}
+    .stat-strip{grid-template-columns:1fr;}
+    .stat{border-right:none;border-bottom:1px solid var(--line);}
+    .stat:last-child{border-bottom:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="loading">
+  <p style="font-family:'IBM Plex Mono',monospace;color:var(--ink-soft);font-size:13px;padding-top:40px;">Opening the ledger…</p>
+</div>
+
+<div class="wrap app-hidden" id="app">
+  <div class="masthead">
+    <div class="titles">
+      <span class="eyebrow" id="dateToday">—</span>
+      <h1 id="appTitle">Payday Ledger</h1>
+    </div>
+    <button class="gear-btn" id="settingsBtn" title="Settings" aria-label="Open settings">⚙</button>
+  </div>
+
+  <div class="stat-strip">
+    <div class="stat"><div class="label">In Envelopes</div><div class="value" id="statTotal">$0</div></div>
+    <div class="stat"><div class="label">Last Paycheck</div><div class="value" id="statLast">—</div></div>
+    <div class="stat" id="statDebtWrap"><div class="label">Debt Remaining</div><div class="value" id="statDebt">$0</div></div>
+  </div>
+
+  <!-- Deposit slip -->
+  <div class="slip">
+    <h2>Log a paycheck</h2>
+    <div class="sub">Enter what actually landed in your account. The ledger splits it into envelopes right away.</div>
+    <div class="row">
+      <div class="field">
+        <label for="payDate">Date</label>
+        <input type="date" id="payDate">
+      </div>
+      <div class="field">
+        <label for="payAmount">Amount</label>
+        <input type="number" id="payAmount" placeholder="0.00" step="0.01" min="0">
+      </div>
+    </div>
+    <div class="field" style="margin-bottom:12px;">
+      <label>Fixed bills due this paycheck</label>
+    </div>
+    <div class="bills-check" id="fixedBillsCheck"></div>
+    <button class="primary-btn" id="depositBtn">Deposit &amp; split into envelopes</button>
+    <div class="preview-line" id="previewLine"></div>
+  </div>
+
+  <div class="section-label">Envelopes</div>
+  <div class="grid" id="envelopeGrid"></div>
+
+  <div id="debtSection"></div>
+
+  <div class="section-label">Ledger</div>
+  <div style="display:flex;justify-content:flex-end;margin:-6px 0 12px;">
+    <button class="mini-btn" id="exportBtn" style="flex:none;padding:7px 12px;">⬇ Download history (.csv)</button>
+  </div>
+  <div class="ledger" id="ledgerList"></div>
+</div>
+
+<!-- Settings modal -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal">
+    <h3>Settings</h3>
+    <div class="m-sub">Fixed bills come off the top as real dollar amounts. Everything left over is split by percentage.</div>
+
+    <div class="m-block">
+      <div class="m-block-title">Budget name</div>
+      <input type="text" id="budgetName" placeholder="e.g. My Budget" style="width:100%;font-family:'IBM Plex Mono',monospace;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:5px;background:var(--white);">
+    </div>
+
+    <div class="m-block">
+      <div class="m-block-title">Fixed bills (dollar amount per paycheck they're due)</div>
+      <div id="fixedRows"></div>
+      <button class="add-row-btn" id="addFixedRow">+ Add fixed bill</button>
+    </div>
+
+    <div class="m-block">
+      <div class="m-block-title">Everything-left-over envelopes (%)</div>
+      <div id="variableRows"></div>
+      <button class="add-row-btn" id="addVariableRow">+ Add envelope</button>
+      <div class="pct-total" id="pctTotal">Total: 100%</div>
+    </div>
+
+    <div class="m-block">
+      <div class="m-block-title">Debt tracker (optional)</div>
+      <div class="row">
+        <div class="field">
+          <label>Starting total debt</label>
+          <input type="number" id="debtStarting" step="0.01" min="0">
+        </div>
+        <div class="field">
+          <label>Current amount remaining</label>
+          <input type="number" id="debtRemaining" step="0.01" min="0">
+        </div>
+      </div>
+      <div style="font-size:11.5px;color:var(--ink-soft);">Tip: paying from a "debt" envelope below will automatically lower this for you — you'll only need to set it once.</div>
+    </div>
+
+    <div class="modal-btns">
+      <button class="close-btn" id="closeSettings">Cancel</button>
+      <button class="save-btn" id="saveSettings">Save changes</button>
+    </div>
+    <button class="danger-btn" id="resetAllBtn">Erase all data and start over</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const fmt = n => (n<0?'-':'') + '$' + Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36);
+  const todayISO = () => new Date().toISOString().slice(0,10);
+
+  const DEFAULT_STATE = {
+    name: "My Budget",
+    categories: [
+      {id:'rent', name:'Rent', type:'fixed', amount:700, affectsDebt:false},
+      {id:'utilities', name:'Utilities', type:'fixed', amount:120, affectsDebt:false},
+      {id:'debtMin', name:'Debt — Minimum Payment', type:'fixed', amount:150, affectsDebt:true},
+      {id:'groceries', name:'Groceries', type:'variable', percent:22, affectsDebt:false},
+      {id:'gas', name:'Gas & Transportation', type:'variable', percent:12, affectsDebt:false},
+      {id:'eatingOut', name:'Eating Out', type:'variable', percent:8, affectsDebt:false},
+      {id:'savings', name:'Savings', type:'variable', percent:15, affectsDebt:false},
+      {id:'extraDebt', name:'Extra Debt Payoff', type:'variable', percent:18, affectsDebt:true},
+      {id:'blow', name:'Blow Money', type:'variable', percent:10, affectsDebt:false},
+      {id:'sinking', name:'Sinking Fund (car, misc)', type:'variable', percent:15, affectsDebt:false}
+    ],
+    balances: {rent:0, utilities:0, debtMin:0, groceries:0, gas:0, eatingOut:0, savings:0, extraDebt:0, blow:0, sinking:0},
+    debt: {starting:0, remaining:0},
+    transactions: []
+  };
+
+  let state = null;
+  const STORAGE_KEY = 'budget:state';
+
+  async function loadState(){
+    try{
+      const res = await window.storage.get(STORAGE_KEY);
+      state = res ? JSON.parse(res.value) : structuredClone(DEFAULT_STATE);
+    }catch(e){
+      state = structuredClone(DEFAULT_STATE);
+    }
+    // heal missing balance keys if categories were added elsewhere
+    state.categories.forEach(c => { if(!(c.id in state.balances)) state.balances[c.id]=0; });
+  }
+
+  async function saveState(){
+    try{
+      await window.storage.set(STORAGE_KEY, JSON.stringify(state));
+    }catch(e){ console.error('save failed', e); }
+  }
+
+  function catById(id){ return state.categories.find(c=>c.id===id); }
+
+  // ---------- Render ----------
+  function render(){
+    document.getElementById('appTitle').textContent = state.name || 'My Budget';
+    document.getElementById('dateToday').textContent = new Date().toLocaleDateString('en-US',{weekday:'long', month:'long', day:'numeric'});
+
+    renderStats();
+    renderFixedChecklist();
+    renderEnvelopes();
+    renderDebt();
+    renderLedger();
+  }
+
+  function renderStats(){
+    const total = Object.values(state.balances).reduce((a,b)=>a+b,0);
+    document.getElementById('statTotal').textContent = fmt(total);
+    const lastPay = [...state.transactions].reverse().find(t=>t.type==='paycheck');
+    document.getElementById('statLast').textContent = lastPay ? fmt(lastPay.amount) : '—';
+    const hasDebt = state.debt.starting > 0 || state.debt.remaining > 0;
+    document.getElementById('statDebtWrap').style.display = hasDebt ? '' : 'none';
+    document.getElementById('statDebt').textContent = fmt(state.debt.remaining);
+  }
+
+  function renderFixedChecklist(){
+    const wrap = document.getElementById('fixedBillsCheck');
+    wrap.innerHTML='';
+    state.categories.filter(c=>c.type==='fixed').forEach(c=>{
+      const div = document.createElement('div');
+      div.className='bill-opt';
+      div.innerHTML = `
+        <div class="left">
+          <input type="checkbox" id="chk_${c.id}" checked data-cat="${c.id}">
+          <label for="chk_${c.id}">${c.name}</label>
+        </div>
+        <span class="amt">${fmt(c.amount)}</span>`;
+      wrap.appendChild(div);
+    });
+    updatePreview();
+    wrap.querySelectorAll('input[type=checkbox]').forEach(i=>i.addEventListener('change', updatePreview));
+  }
+
+  function updatePreview(){
+    const amt = parseFloat(document.getElementById('payAmount').value)||0;
+    const checked = [...document.querySelectorAll('#fixedBillsCheck input:checked')].map(i=>i.dataset.cat);
+    const fixedTotal = state.categories.filter(c=>c.type==='fixed'&&checked.includes(c.id)).reduce((a,c)=>a+c.amount,0);
+    const remainder = amt - fixedTotal;
+    const line = document.getElementById('previewLine');
+    if(amt<=0){ line.textContent=''; line.classList.remove('warn'); return; }
+    if(remainder < 0){
+      line.textContent = `Selected bills (${fmt(fixedTotal)}) exceed this paycheck by ${fmt(Math.abs(remainder))}. Uncheck a bill or adjust the amount.`;
+      line.classList.add('warn');
+    } else {
+      line.textContent = `${fmt(fixedTotal)} to fixed bills · ${fmt(remainder)} split across your other envelopes.`;
+      line.classList.remove('warn');
+    }
+  }
+
+  function renderEnvelopes(){
+    const grid = document.getElementById('envelopeGrid');
+    grid.innerHTML='';
+    state.categories.forEach(c=>{
+      const bal = state.balances[c.id]||0;
+      const card = document.createElement('div');
+      card.className='envelope';
+      card.dataset.cat = c.id;
+      const tag = c.type==='fixed' ? `Target ${fmt(c.amount)}` : `${c.percent}% of leftover`;
+      card.innerHTML = `
+        <div class="flap"></div>
+        <div class="env-name">${c.name}</div>
+        <div class="env-tag">${tag}</div>
+        <div class="env-balance ${bal<0?'neg':''}">${fmt(bal)}</div>
+        <div class="env-actions">
+          <button class="mini-btn spend-toggle">Log spend</button>
+        </div>
+        <div class="spend-form">
+          <input type="number" class="spend-amt" placeholder="Amount" step="0.01" min="0">
+          <input type="text" class="spend-note" placeholder="What was it for? (optional)">
+          <div class="go-row">
+            <button class="cancel" type="button">Cancel</button>
+            <button class="go" type="button">Log it</button>
+          </div>
+        </div>`;
+      grid.appendChild(card);
+
+      const form = card.querySelector('.spend-form');
+      card.querySelector('.spend-toggle').addEventListener('click', ()=>{
+        form.classList.toggle('open');
+      });
+      card.querySelector('.cancel').addEventListener('click', ()=>form.classList.remove('open'));
+      card.querySelector('.go').addEventListener('click', ()=>{
+        const amt = parseFloat(card.querySelector('.spend-amt').value);
+        if(!amt || amt<=0) return;
+        const note = card.querySelector('.spend-note').value.trim();
+        logExpense(c.id, amt, note);
+      });
+    });
+  }
+
+  function renderDebt(){
+    const wrap = document.getElementById('debtSection');
+    const hasDebt = state.debt.starting>0 || state.debt.remaining>0;
+    if(!hasDebt){ wrap.innerHTML=''; return; }
+    const pct = state.debt.starting>0 ? Math.min(100, Math.max(0,(1-(state.debt.remaining/state.debt.starting))*100)) : 0;
+    wrap.innerHTML = `
+      <div class="section-label">Debt-free progress</div>
+      <div class="debt-card">
+        <div class="debt-top">
+          <span style="font-size:12.5px;color:var(--ink-soft);">${fmt(state.debt.remaining)} left of ${fmt(state.debt.starting)}</span>
+          <span class="amt">${pct.toFixed(0)}%</span>
+        </div>
+        <div class="debt-bar-track"><div class="debt-bar-fill" style="width:${pct}%"></div></div>
+        <div class="debt-caption">Paying from a debt envelope below automatically moves this bar.</div>
+      </div>`;
+  }
+
+  function renderLedger(){
+    const wrap = document.getElementById('ledgerList');
+    const recent = [...state.transactions].reverse().slice(0,40);
+    if(recent.length===0){
+      wrap.innerHTML = `<div class="empty-note">No transactions yet — log your first paycheck above.</div>`;
+      return;
+    }
+    wrap.innerHTML='';
+    recent.forEach(t=>{
+      const row = document.createElement('div');
+      const d = new Date(t.date+'T00:00:00');
+      let desc, amtDisplay, amtClass;
+      if(t.type==='paycheck'){
+        row.className='ledger-row clickable';
+        desc = 'Paycheck deposited — tap to see the split';
+        amtDisplay = fmt(t.amount); amtClass='pos';
+      } else {
+        row.className='ledger-row';
+        const cat = catById(t.catId);
+        desc = (cat?cat.name:'Envelope') + (t.note?` — ${t.note}`:'');
+        amtDisplay = '-'+fmt(t.amount); amtClass='neg';
+      }
+      row.innerHTML = `
+        <span class="date">${d.toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span>
+        <span class="desc">${desc}</span>
+        <span class="amt ${amtClass}">${amtDisplay}</span>
+        <button class="del-x" title="Remove entry" data-id="${t.id}">×</button>`;
+      wrap.appendChild(row);
+
+      if(t.type==='paycheck'){
+        const panel = document.createElement('div');
+        panel.className='breakdown-panel';
+        const lines = Object.entries(t.breakdown||{}).filter(([,amt])=>amt>0).map(([catId,amt])=>{
+          const cat = catById(catId);
+          return `<div class="b-row"><span>${cat?cat.name:catId}</span><span>${fmt(amt)}</span></div>`;
+        }).join('');
+        panel.innerHTML = lines || '<div class="b-row"><span>No breakdown recorded</span></div>';
+        wrap.appendChild(panel);
+        row.addEventListener('click', (e)=>{
+          if(e.target.classList.contains('del-x')) return;
+          panel.classList.toggle('open');
+        });
+      }
+    });
+    wrap.querySelectorAll('.del-x').forEach(btn=>{
+      btn.addEventListener('click', (e)=>{ e.stopPropagation(); removeTransaction(btn.dataset.id); });
+    });
+  }
+
+  // ---------- Actions ----------
+  function logPaycheck(amount, date, checkedIds){
+    const fixedCats = state.categories.filter(c=>c.type==='fixed' && checkedIds.includes(c.id));
+    const fixedTotal = fixedCats.reduce((a,c)=>a+c.amount,0);
+    const remainder = Math.max(0, amount - fixedTotal);
+    const varCats = state.categories.filter(c=>c.type==='variable');
+    const pctSum = varCats.reduce((a,c)=>a+c.percent,0) || 1;
+
+    const breakdown = {};
+    fixedCats.forEach(c=>{
+      state.balances[c.id] = (state.balances[c.id]||0) + c.amount;
+      breakdown[c.id] = c.amount;
+    });
+    varCats.forEach(c=>{
+      const share = remainder * (c.percent/pctSum);
+      state.balances[c.id] = (state.balances[c.id]||0) + share;
+      breakdown[c.id] = share;
+    });
+
+    state.transactions.push({id:uid(), type:'paycheck', date, amount, breakdown});
+    saveState().then(render);
+
+    // pulse funded envelopes
+    setTimeout(()=>{
+      document.querySelectorAll('.envelope').forEach(el=>{
+        if(breakdown[el.dataset.cat] > 0){
+          el.classList.add('pulse');
+          setTimeout(()=>el.classList.remove('pulse'), 900);
+        }
+      });
+    }, 30);
+  }
+
+  function logExpense(catId, amount, note){
+    state.balances[catId] = (state.balances[catId]||0) - amount;
+    const cat = catById(catId);
+    if(cat && cat.affectsDebt){
+      state.debt.remaining = Math.max(0, (state.debt.remaining||0) - amount);
+    }
+    state.transactions.push({id:uid(), type:'expense', catId, amount, note, date: todayISO()});
+    saveState().then(render);
+  }
+
+  function removeTransaction(id){
+    const t = state.transactions.find(x=>x.id===id);
+    if(!t) return;
+    if(t.type==='paycheck'){
+      Object.entries(t.breakdown||{}).forEach(([catId, amt])=>{
+        state.balances[catId] = (state.balances[catId]||0) - amt;
+      });
+    } else {
+      state.balances[t.catId] = (state.balances[t.catId]||0) + t.amount;
+      const cat = catById(t.catId);
+      if(cat && cat.affectsDebt){
+        state.debt.remaining = (state.debt.remaining||0) + t.amount;
+        if(state.debt.starting>0) state.debt.remaining = Math.min(state.debt.remaining, state.debt.starting);
+      }
+    }
+    state.transactions = state.transactions.filter(x=>x.id!==id);
+    saveState().then(render);
+  }
+
+  // ---------- Settings modal ----------
+  function openSettings(){
+    document.getElementById('budgetName').value = state.name || '';
+    document.getElementById('debtStarting').value = state.debt.starting || '';
+    document.getElementById('debtRemaining').value = state.debt.remaining || '';
+    renderSettingsRows();
+    document.getElementById('settingsModal').classList.add('open');
+  }
+  function closeSettings(){ document.getElementById('settingsModal').classList.remove('open'); }
+
+  function renderSettingsRows(){
+    const fWrap = document.getElementById('fixedRows');
+    fWrap.innerHTML='';
+    state.categories.filter(c=>c.type==='fixed').forEach(c=>{
+      const row = document.createElement('div');
+      row.className='m-cat-row';
+      row.dataset.id = c.id;
+      row.innerHTML = `
+        <input type="text" class="c-name" value="${c.name}">
+        <input type="number" class="c-amount" value="${c.amount}" step="0.01" min="0">
+        <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--ink-soft);">
+          <input type="checkbox" class="c-debt" ${c.affectsDebt?'checked':''} style="width:14px;height:14px;">debt
+        </label>
+        <button class="rm" title="Remove">×</button>`;
+      row.querySelector('.rm').addEventListener('click', ()=>row.remove());
+      fWrap.appendChild(row);
+    });
+
+    const vWrap = document.getElementById('variableRows');
+    vWrap.innerHTML='';
+    state.categories.filter(c=>c.type==='variable').forEach(c=>{
+      const row = document.createElement('div');
+      row.className='m-cat-row';
+      row.dataset.id = c.id;
+      row.innerHTML = `
+        <input type="text" class="c-name" value="${c.name}">
+        <input type="number" class="c-percent" value="${c.percent}" step="1" min="0" max="100">
+        <span class="unit">%</span>
+        <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--ink-soft);">
+          <input type="checkbox" class="c-debt" ${c.affectsDebt?'checked':''} style="width:14px;height:14px;">debt
+        </label>
+        <button class="rm" title="Remove">×</button>`;
+      row.querySelector('.rm').addEventListener('click', ()=>{ row.remove(); updatePctTotal(); });
+      row.querySelector('.c-percent').addEventListener('input', updatePctTotal);
+      vWrap.appendChild(row);
+    });
+    updatePctTotal();
+  }
+
+  function updatePctTotal(){
+    const vals = [...document.querySelectorAll('#variableRows .c-percent')].map(i=>parseFloat(i.value)||0);
+    const total = vals.reduce((a,b)=>a+b,0);
+    const el = document.getElementById('pctTotal');
+    el.textContent = `Total: ${total}%` + (total!==100 ? ' (allocations auto-adjust to sum to 100% when you save)' : '');
+    el.classList.toggle('bad', total!==100);
+  }
+
+  function addFixedRow(){
+    const wrap = document.getElementById('fixedRows');
+    const row = document.createElement('div');
+    row.className='m-cat-row';
+    row.dataset.id = 'new_'+uid();
+    row.innerHTML = `
+      <input type="text" class="c-name" value="New bill" placeholder="Name">
+      <input type="number" class="c-amount" value="0" step="0.01" min="0">
+      <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--ink-soft);">
+        <input type="checkbox" class="c-debt" style="width:14px;height:14px;">debt
+      </label>
+      <button class="rm" title="Remove">×</button>`;
+    row.querySelector('.rm').addEventListener('click', ()=>row.remove());
+    wrap.appendChild(row);
+  }
+  function addVariableRow(){
+    const wrap = document.getElementById('variableRows');
+    const row = document.createElement('div');
+    row.className='m-cat-row';
+    row.dataset.id = 'new_'+uid();
+    row.innerHTML = `
+      <input type="text" class="c-name" value="New envelope" placeholder="Name">
+      <input type="number" class="c-percent" value="0" step="1" min="0" max="100">
+      <span class="unit">%</span>
+      <label style="display:flex;align-items:center;gap:4px;font-size:11px;color:var(--ink-soft);">
+        <input type="checkbox" class="c-debt" style="width:14px;height:14px;">debt
+      </label>
+      <button class="rm" title="Remove">×</button>`;
+    row.querySelector('.rm').addEventListener('click', ()=>{ row.remove(); updatePctTotal(); });
+    row.querySelector('.c-percent').addEventListener('input', updatePctTotal);
+    wrap.appendChild(row);
+  }
+
+  function saveSettingsFromModal(){
+    const newCategories = [];
+    const newBalances = {};
+
+    document.querySelectorAll('#fixedRows .m-cat-row').forEach(row=>{
+      const id = row.dataset.id.startsWith('new_') ? uid() : row.dataset.id;
+      const name = row.querySelector('.c-name').value.trim() || 'Fixed bill';
+      const amount = parseFloat(row.querySelector('.c-amount').value)||0;
+      const affectsDebt = row.querySelector('.c-debt').checked;
+      newCategories.push({id, name, type:'fixed', amount, affectsDebt});
+      newBalances[id] = state.balances[id] !== undefined ? state.balances[id] : 0;
+    });
+
+    let vRows = [...document.querySelectorAll('#variableRows .m-cat-row')];
+    let pctVals = vRows.map(r=>parseFloat(r.querySelector('.c-percent').value)||0);
+    let pctSum = pctVals.reduce((a,b)=>a+b,0);
+    vRows.forEach((row,i)=>{
+      const id = row.dataset.id.startsWith('new_') ? uid() : row.dataset.id;
+      const name = row.querySelector('.c-name').value.trim() || 'Envelope';
+      let percent = pctVals[i];
+      if(pctSum>0) percent = Math.round((percent/pctSum)*1000)/10; else percent = 0;
+      const affectsDebt = row.querySelector('.c-debt').checked;
+      newCategories.push({id, name, type:'variable', percent, affectsDebt});
+      newBalances[id] = state.balances[id] !== undefined ? state.balances[id] : 0;
+    });
+
+    state.categories = newCategories;
+    state.balances = newBalances;
+    state.name = document.getElementById('budgetName').value.trim() || 'My Budget';
+    state.debt.starting = parseFloat(document.getElementById('debtStarting').value)||0;
+    state.debt.remaining = parseFloat(document.getElementById('debtRemaining').value)||0;
+
+    saveState().then(()=>{ render(); closeSettings(); });
+  }
+
+  async function resetAll(){
+    if(!confirm('This erases every envelope, balance, and transaction on this device. This cannot be undone. Continue?')) return;
+    state = structuredClone(DEFAULT_STATE);
+    await saveState();
+    render();
+    closeSettings();
+  }
+
+  function csvEscape(v){
+    const s = String(v);
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g,'""') + '"' : s;
+  }
+
+  function exportCSV(){
+    const lines = [];
+    lines.push(['Current envelope balances as of', new Date().toLocaleDateString('en-US')].map(csvEscape).join(','));
+    lines.push(['Envelope','Balance'].map(csvEscape).join(','));
+    state.categories.forEach(c=>{
+      lines.push([c.name, (state.balances[c.id]||0).toFixed(2)].map(csvEscape).join(','));
+    });
+    if(state.debt.starting>0 || state.debt.remaining>0){
+      lines.push('');
+      lines.push(['Debt starting', state.debt.starting.toFixed(2)].map(csvEscape).join(','));
+      lines.push(['Debt remaining', state.debt.remaining.toFixed(2)].map(csvEscape).join(','));
+    }
+    lines.push('');
+    lines.push(['Date','Type','Description','Amount'].map(csvEscape).join(','));
+    const chron = [...state.transactions].sort((a,b)=> a.date.localeCompare(b.date));
+    chron.forEach(t=>{
+      if(t.type==='paycheck'){
+        lines.push([t.date, 'Paycheck', 'Paycheck deposited', t.amount.toFixed(2)].map(csvEscape).join(','));
+        Object.entries(t.breakdown||{}).filter(([,amt])=>amt>0).forEach(([catId,amt])=>{
+          const cat = catById(catId);
+          lines.push([t.date, 'Split', '  -> '+(cat?cat.name:catId), amt.toFixed(2)].map(csvEscape).join(','));
+        });
+      } else {
+        const cat = catById(t.catId);
+        lines.push([t.date, 'Expense', (cat?cat.name:t.catId) + (t.note?' — '+t.note:''), '-'+t.amount.toFixed(2)].map(csvEscape).join(','));
+      }
+    });
+    const csv = lines.join('\n');
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const namePart = (state.name || 'budget').replace(/[^a-z0-9]+/gi,'_').toLowerCase();
+    a.download = `${namePart}_history_${todayISO()}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // ---------- Init ----------
+  async function init(){
+    await loadState();
+    document.getElementById('payDate').value = todayISO();
+    document.getElementById('loading').classList.add('app-hidden');
+    document.getElementById('app').classList.remove('app-hidden');
+    render();
+
+    document.getElementById('payAmount').addEventListener('input', updatePreview);
+    document.getElementById('depositBtn').addEventListener('click', ()=>{
+      const amt = parseFloat(document.getElementById('payAmount').value);
+      const date = document.getElementById('payDate').value || todayISO();
+      if(!amt || amt<=0){ alert('Enter a paycheck amount first.'); return; }
+      const checked = [...document.querySelectorAll('#fixedBillsCheck input:checked')].map(i=>i.dataset.cat);
+      logPaycheck(amt, date, checked);
+      document.getElementById('payAmount').value='';
+      updatePreview();
+    });
+
+    document.getElementById('settingsBtn').addEventListener('click', openSettings);
+    document.getElementById('closeSettings').addEventListener('click', closeSettings);
+    document.getElementById('saveSettings').addEventListener('click', saveSettingsFromModal);
+    document.getElementById('settingsModal').addEventListener('click', (e)=>{ if(e.target.id==='settingsModal') closeSettings(); });
+    document.getElementById('addFixedRow').addEventListener('click', addFixedRow);
+    document.getElementById('addVariableRow').addEventListener('click', addVariableRow);
+    document.getElementById('resetAllBtn').addEventListener('click', resetAll);
+    document.getElementById('exportBtn').addEventListener('click', exportCSV);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
